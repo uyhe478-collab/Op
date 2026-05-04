@@ -1,0 +1,76 @@
+-- [[ SUPER KNOCKBACK GUN SCRIPT ]] --
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local character = player.Character or player.CharacterAdded:Wait()
+local backpack = player:WaitForChild("Backpack")
+
+-- 1. สร้างตัวปืน (The Knockback Gun)
+local function spawnGun()
+    local tool = Instance.new("Tool")
+    tool.Name = "POW_KNOCKBACK"
+    tool.RequiresHandle = true
+    
+    local handle = Instance.new("Part")
+    handle.Name = "Handle"
+    handle.Size = Vector3.new(0.5, 1, 2)
+    handle.BrickColor = BrickColor.new("Really black")
+    handle.Material = Enum.Material.Metal
+    handle.Parent = tool
+    
+    -- ใส่เสียงตอนยิง
+    local sound = Instance.new("Sound", handle)
+    sound.SoundId = "rbxassetid://130113322" -- เสียงระเบิดสั้นๆ
+    sound.Volume = 2
+
+    tool.Parent = backpack
+end
+
+-- 2. ระบบการยิง (ผลักกระเด็น)
+mouse.Button1Down:Connect(function()
+    local tool = character:FindFirstChild("POW_KNOCKBACK")
+    if tool then
+        local target = mouse.Target
+        if target and target.Parent:FindFirstChild("Humanoid") then
+            local tRoot = target.Parent:FindFirstChild("HumanoidRootPart")
+            local tHum = target.Parent:FindFirstChild("Humanoid")
+            
+            -- เล่นเสียงยิง
+            tool.Handle.Sound:Play()
+            
+            if tRoot and tHum then
+                -- ทำให้ตัวละครเป้าหมายล้มลง (PlatformStand) เพื่อให้กระเด็นง่าย
+                tHum.PlatformStand = true
+                
+                -- สร้างแรงผลักมหาศาล
+                local bv = Instance.new("BodyVelocity")
+                bv.MaxForce = Vector3.new(1, 1, 1) * math.huge
+                
+                -- คำนวณทิศทาง (ยิงไปข้างหน้า + ดีดขึ้นฟ้าเล็กน้อย)
+                local dir = (tRoot.Position - character.HumanoidRootPart.Position).Unit
+                bv.Velocity = (dir + Vector3.new(0, 0.5, 0)) * 500 -- ความแรง 500 (ปลิวหายแน่นอน)
+                
+                bv.Parent = tRoot
+                game.Debris:AddItem(bv, 0.3) -- ให้แรงผลักทำงานแค่ 0.3 วินาที
+                
+                -- เอฟเฟกต์ประกายไฟตอนโดนยิง
+                local exp = Instance.new("Explosion")
+                exp.Position = tRoot.Position
+                exp.BlastRadius = 0
+                exp.Parent = workspace
+                
+                -- หลังจาก 3 วินาที ให้เป้าหมายกลับมายืนได้
+                task.delay(3, function()
+                    if tHum then tHum.PlatformStand = false end
+                end)
+            end
+        end
+    end
+end)
+
+-- 3. ระบบอมตะ (God Mode)
+character.Humanoid.MaxHealth = math.huge
+character.Humanoid.Health = math.huge
+
+-- รันฟังก์ชันเสกปืน
+spawnGun()
+print("Knockback Gun Ready! ยิงคนให้ปลิวได้เลย!")

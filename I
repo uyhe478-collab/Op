@@ -1,0 +1,107 @@
+-- [[ ENGINEER MOBILE GUI BUILDER ]] --
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local character = player.Character or player.CharacterAdded:Wait()
+
+-- 1. สร้าง Main GUI สำหรับมือถือ
+local screenGui = Instance.new("ScreenGui", player.PlayerGui)
+screenGui.Name = "EngieMobileMenu"
+
+local frame = Instance.new("Frame", screenGui)
+frame.Size = UDim2.new(0, 300, 0, 150)
+frame.Position = UDim2.new(0.5, -150, 0.7, 0) -- วางไว้กลางล่างจอ
+frame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+frame.BorderSizePixel = 3
+frame.Visible = true
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0.2, 0)
+title.Text = "CHOOSE BUILDING"
+title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+title.TextColor3 = Color3.new(1, 1, 1)
+
+-- 2. ฟังก์ชันสร้างปุ่มพร้อมรูป (Building Slots)
+local function createBuildSlot(name, imgId, pos, callback)
+    local slot = Instance.new("ImageButton", frame)
+    slot.Size = UDim2.new(0.45, 0, 0.7, 0)
+    slot.Position = pos
+    slot.Image = "rbxassetid://" .. imgId -- ใส่ ID รูปภาพ
+    slot.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+    
+    local label = Instance.new("TextLabel", slot)
+    label.Size = UDim2.new(1, 0, 0.3, 0)
+    label.Position = UDim2.new(0, 0, 0.7, 0)
+    label.Text = name
+    label.BackgroundColor3 = Color3.new(0,0,0)
+    label.BackgroundTransparency = 0.5
+    label.TextColor3 = Color3.new(1,1,1)
+    
+    slot.MouseButton1Click:Connect(callback)
+end
+
+-- 3. ระบบสร้างของ (Building Logic)
+local function spawnBuilding(type)
+    local spawnPos = character.HumanoidRootPart.CFrame * CFrame.new(0, -1, -7)
+    
+    if type == "Sentry" then
+        -- สร้างป้อมปืน (American Sentry)
+        local model = Instance.new("Model", workspace)
+        local b = Instance.new("Part", model)
+        b.Size = Vector3.new(3, 2, 3)
+        b.CFrame = spawnPos
+        b.BrickColor = BrickColor.new("Bright red")
+        b.Material = Enum.Material.Metal
+        b.Anchored = true
+        
+        -- เสียงติดตั้ง
+        local s = Instance.new("Sound", b)
+        s.SoundId = "rbxassetid://130113322"
+        s:Play()
+        
+        print("Sentry Deployed!")
+        
+    elseif type == "Tele" then
+        -- สร้างเทเลพอร์ตหมุนได้
+        local t = Instance.new("Part", workspace)
+        t.Size = Vector3.new(4, 0.5, 4)
+        t.Shape = Enum.PartType.Cylinder
+        t.CFrame = spawnPos * CFrame.Angles(0, 0, math.rad(90))
+        t.BrickColor = BrickColor.new("Electric blue")
+        t.Anchored = true
+        
+        -- ทำให้หมุน
+        task.spawn(function()
+            while t.Parent do
+                t.CFrame = t.CFrame * CFrame.Angles(0.1, 0, 0)
+                task.wait()
+            end
+        end)
+        print("Teleporter Ready!")
+    end
+end
+
+-- 4. ใส่ปุ่มพร้อมรูป (ID รูปสมมติจาก TF2)
+-- Sentry Slot
+createBuildSlot("SENTRY", "305415714", UDim2.new(0.02, 0, 0.25, 0), function()
+    spawnBuilding("Sentry")
+end)
+
+-- Teleporter Slot
+createBuildSlot("TELEPORT", "262102005", UDim2.new(0.53, 0, 0.25, 0), function()
+    spawnBuilding("Tele")
+end)
+
+-- 5. ปุ่ม เปิด/ปิด เมนู (Toggle Menu)
+local toggle = Instance.new("TextButton", screenGui)
+toggle.Size = UDim2.new(0, 100, 0, 50)
+toggle.Position = UDim2.new(0, 10, 0.5, 0)
+toggle.Text = "ENGINEER"
+toggle.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+
+toggle.MouseButton1Click:Connect(function()
+    frame.Visible = not frame.Visible
+end)
+
+-- แถมอมตะให้ Engineer
+character.Humanoid.MaxHealth = 500
+character.Humanoid.Health = 500
